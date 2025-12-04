@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>原生 HTML5 播放器</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=11" />
+    <meta content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" id="viewport" name="viewport">
+    <style type="text/css">
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background: #000;
+        }
+        .player-shell {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        .player-shell video {
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+        .player-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 14px;
+            text-align: center;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 6px;
+            display: none;
+        }
+    </style>
+    <script type="text/javascript" src="/static/player/dplayer/hls.min.js"></script>
+</head>
+<body>
+<div class="player-shell">
+    <video id="native-player" controls playsinline webkit-playsinline preload="auto"></video>
+    <div id="player-message" class="player-message" aria-live="polite">正在准备播放…</div>
+</div>
+<script type="text/javascript">
+(function() {
+    var player = document.getElementById('native-player');
+    var messageBox = document.getElementById('player-message');
+    var mac = (window.parent && window.parent.MacPlayer) ? window.parent.MacPlayer : {};
+    var source = mac.PlayUrl || '';
+    var nextUrl = mac.PlayLinkNext || '';
+
+    if (mac.PicUrl) {
+        player.setAttribute('poster', mac.PicUrl);
+    }
+
+    function showMessage(text) {
+        if (!text) {
+            messageBox.style.display = 'none';
+            return;
+        }
+        messageBox.textContent = text;
+        messageBox.style.display = 'block';
+    }
+
+    function attachSource(url) {
+        if (!url) {
+            showMessage('没有可播放的媒体地址。');
+            return;
+        }
+
+        var isHls = url.indexOf('.m3u8') > -1;
+
+        if (isHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
+            var hls = new Hls();
+            hls.loadSource(url);
+            hls.attachMedia(player);
+        } else if (isHls && player.canPlayType('application/vnd.apple.mpegurl')) {
+            player.src = url;
+        } else {
+            player.src = url;
+        }
+
+        showMessage('');
+    }
+
+    player.addEventListener('ended', function() {
+        if (nextUrl) {
+            window.top.location.href = nextUrl;
+        }
+    });
+
+    player.addEventListener('error', function() {
+        showMessage('无法播放当前媒体。');
+    });
+
+    attachSource(source);
+
+    try {
+        player.play();
+    } catch (err) {
+        showMessage('请点击播放按钮开始观看。');
+    }
+})();
+</script>
+</body>
+</html>
